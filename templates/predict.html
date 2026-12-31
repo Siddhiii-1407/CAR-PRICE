@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Predict | AutoValue</title><link rel="stylesheet" href="/static/style.css"></head>
-<body><main class="shell"><nav><div class="brand">Auto<span>Value</span></div><div class="user">Signed in: {{ user.name }} <button class="logout" onclick="logout()">Logout</button></div></nav>
+<body><main class="shell"><nav><div class="brand">Auto<span>Value</span></div><div class="user"><a href="/dashboard" style="margin-right:12px;text-decoration:none;font-weight:600;color:inherit;">Dashboard</a> Signed in: {{ user.name }} <button class="logout" onclick="logout()">Logout</button></div></nav>
 <section class="predict-layout"><div><p class="eyebrow">MACHINE LEARNING ESTIMATOR</p><h1>Calculate your car's<br><em>estimated value.</em></h1><p class="sub">Enter the vehicle details below. The model will estimate a resale price in Indian rupees.</p>
 <div class="notice">Tip: Use the manufacturing year and approximate kilometres driven for a more meaningful estimate.</div>
 {% if metrics.comparison %}

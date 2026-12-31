@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | AutoValue</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 20px 0; }
+    .kpi { background: #fff; border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 16px; }
+    .kpi small { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .65; }
+    .kpi strong { font-size: 22px; display: block; margin-top: 6px; }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-bottom: 24px; }
+    .chart-card { background: #fff; border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 18px; }
+    .chart-card h3 { margin: 0 0 12px; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <nav>
+      <div class="brand">Auto<span>Value</span></div>
+      <div class="user">
+        <a href="/predict" style="margin-right:12px;text-decoration:none;font-weight:600;color:inherit;">Predict</a>
+        Signed in: {{ user.name }}
+        <button class="logout" onclick="logout()">Logout</button>
+      </div>
+    </nav>
+
+    <p class="eyebrow">ANALYTICS DASHBOARD</p>
+    <h1>Market &amp; Model <em>Insights.</em></h1>
+
+    <section class="dash-grid">
+      <div class="kpi"><small>Dataset Size</small><strong>{{ stats.total_cars }} cars</strong></div>
+      <div class="kpi"><small>Avg Resale Price</small><strong>{{ stats.avg_price }}</strong></div>
+      <div class="kpi"><small>Active Model</small><strong>{{ stats.best_model }}</strong></div>
+      <div class="kpi"><small>Best R² Score</small><strong>{{ stats.best_r2 }}</strong></div>
+    </section>
+
+    <section class="charts-grid">
+      <div class="chart-card"><h3>Average Price by Fuel Type (₹)</h3><canvas id="fuelChart"></canvas></div>
+      <div class="chart-card"><h3>Average Price Trend by Year (₹)</h3><canvas id="yearChart"></canvas></div>
+      <div class="chart-card"><h3>Model Comparison (R² Score)</h3><canvas id="modelChart"></canvas></div>
+      <div class="chart-card"><h3>Top Price Drivers (%)</h3><canvas id="impChart"></canvas></div>
+    </section>
+
+    <footer>AutoValue · Analytics Dashboard · Educational use</footer>
+  </main>
+
+  <script>
+    const byFuel = {{ by_fuel | tojson }};
+    const byYear = {{ by_year | tojson }};
+    const comparison = {{ metrics.comparison | tojson }};
+    const importances = {{ metrics.feature_importances | tojson }};
+
+    new Chart(document.getElementById('fuelChart'), {
+      type: 'bar',
+      data: { labels: Object.keys(byFuel), datasets: [{ label: 'Avg Price (₹)', data: Object.values(byFuel), backgroundColor: '#2563eb' }] },
+      options: { plugins: { legend: { display: false } } }
+    });
+
+    new Chart(document.getElementById('yearChart'), {
+      type: 'line',
+      data: { labels: Object.keys(byYear), datasets: [{ label: 'Avg Price (₹)', data: Object.values(byYear), borderColor: '#16a34a', tension: 0.3, fill: false }] },
+      options: { plugins: { legend: { display: false } } }
+    });
+
+    new Chart(document.getElementById('modelChart'), {
+      type: 'bar',
+      data: { labels: comparison.map(m => m.name), datasets: [{ label: 'R² Score', data: comparison.map(m => m.r2), backgroundColor: ['#94a3b8', '#3b82f6', '#10b981'] }] },
+      options: { plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 1 } } }
+    });
+
+    new Chart(document.getElementById('impChart'), {
+      type: 'doughnut',
+      data: { labels: importances.map(f => f.feature), datasets: [{ data: importances.map(f => f.importance), backgroundColor: ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'] }] }
+    });
+
+    async function logout() { await fetch('/logout', { method: 'POST' }); window.location.href = '/'; }
+  </script>
+</body>
+</html>

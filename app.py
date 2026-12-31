@@ -108,6 +108,29 @@ def predict():
     except Exception as exc:
         return jsonify({"ok": False, "message": "Please enter valid values for all fields."}), 400
 
+@app.route("/dashboard")
+@login_required
+def dashboard():
+    df = pd.read_csv("data/cars.csv")
+    metrics = load_metrics()
+    by_fuel = df.groupby("fuel")["selling_price"].mean().round().to_dict()
+    by_year = df.groupby("year")["selling_price"].mean().round().sort_index().to_dict()
+    stats = {
+        "total_cars": len(df),
+        "avg_price": "₹{:,.0f}".format(df["selling_price"].mean()),
+        "best_model": metrics.get("best_model", "N/A"),
+        "best_r2": max((m["r2"] for m in metrics.get("comparison", [])), default=0),
+    }
+    return render_template(
+        "dashboard.html",
+        user=session["user"],
+        stats=stats,
+        by_fuel=by_fuel,
+        by_year=by_year,
+        metrics=metrics,
+    )
+
+
 @app.route("/health")
 def health():
     return jsonify({"status": "running", "model_loaded": model is not None})
