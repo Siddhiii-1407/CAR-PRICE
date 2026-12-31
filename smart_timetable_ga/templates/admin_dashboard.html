@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — Smart Timetable GA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <span>🧬 Smart Timetable GA</span>
+      </div>
+      <button class="nav-item active" onclick="showSection('dashboard', this)">📊 Dashboard</button>
+      <button class="nav-item" onclick="showSection('faculty', this)">👨‍🏫 Faculty Management</button>
+      <button class="nav-item" onclick="showSection('students', this)">🎓 Student Management</button>
+      <button class="nav-item" onclick="showSection('subjects', this)">📚 Subject Management</button>
+      <button class="nav-item" onclick="showSection('classrooms', this)">🏫 Classroom Management</button>
+      <button class="nav-item" onclick="showSection('batches', this)">👥 Batch Management</button>
+      <button class="nav-item" onclick="showSection('generator', this)">⚡ Timetable Generator</button>
+      <button class="nav-item" onclick="showSection('timetables', this)">📅 Generated Timetables</button>
+      <button class="nav-item" onclick="showSection('reports', this)">📄 Reports & Conflicts</button>
+      <button class="nav-item" onclick="showSection('settings', this)">⚙️ Settings</button>
+      <a class="nav-item" href="{{ url_for('logout') }}" style="margin-top:auto; color:#fca5a5;">🚪 Logout</a>
+    </aside>
+
+    <main class="main-content">
+      <div class="topbar">
+        <div style="display:flex; align-items:center; gap:0.75rem;">
+          <button class="btn btn-outline mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+          <h1 id="page-title">Admin Dashboard</h1>
+        </div>
+        <div class="topbar-actions">
+          <span class="badge badge-info">{{ current_user.full_name }}</span>
+          <button class="btn btn-outline btn-sm" onclick="toggleTheme()">🌓 Theme</button>
+        </div>
+      </div>
+
+      <!-- DASHBOARD -->
+      <section id="sec-dashboard" class="section active">
+        <div class="kpi-grid">
+          <div class="card"><div class="kpi-label">Total Faculty</div><div class="kpi-value" id="kpi-faculty">0</div></div>
+          <div class="card"><div class="kpi-label">Total Subjects</div><div class="kpi-value" id="kpi-subjects">0</div></div>
+          <div class="card"><div class="kpi-label">Total Classrooms</div><div class="kpi-value" id="kpi-classrooms">0</div></div>
+          <div class="card"><div class="kpi-label">Student Batches</div><div class="kpi-value" id="kpi-batches">0</div></div>
+          <div class="card"><div class="kpi-label">Scheduled Lectures</div><div class="kpi-value" id="kpi-lectures">0</div></div>
+          <div class="card"><div class="kpi-label">Conflicts</div><div class="kpi-value" id="kpi-conflicts">0</div></div>
+        </div>
+        <div class="card" style="margin-bottom:1.5rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+            <h3>Genetic Algorithm Fitness Progress</h3>
+            <span class="badge badge-info" id="kpi-status">Not Generated</span>
+          </div>
+          <canvas id="fitnessChart" height="90"></canvas>
+        </div>
+      </section>
+
+      <!-- FACULTY -->
+      <section id="sec-faculty" class="section">
+        <div class="card" style="margin-bottom:1rem;">
+          <h3 style="margin-bottom:0.75rem;">Add Faculty</h3>
+          <form onsubmit="addFaculty(event)" class="form-grid">
+            <div class="form-group"><label>Full Name</label><input class="form-control" id="fac-name" required /></div>
+            <div class="form-group"><label>Email</label><input class="form-control" id="fac-email" type="email" required /></div>
+            <div class="form-group"><label>Employee ID</label><input class="form-control" id="fac-emp" required placeholder="FAC-106" /></div>
+            <div class="form-group"><label>Department</label><select class="form-control" id="fac-dept"></select></div>
+            <div class="form-group"><label>Designation</label><input class="form-control" id="fac-desig" value="Assistant Professor" /></div>
+            <div class="form-group" style="justify-content:flex-end;"><button class="btn btn-primary" type="submit">+ Add Faculty</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+            <h3>Faculty Directory</h3>
+            <input class="form-control" style="max-width:240px;" placeholder="Search faculty..." oninput="filterTable('tbl-faculty', this.value)" />
+          </div>
+          <div class="table-wrap"><table id="tbl-faculty"><thead><tr><th>Emp ID</th><th>Name</th><th>Email</th><th>Dept</th><th>Designation</th><th>Action</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- STUDENTS -->
+      <section id="sec-students" class="section">
+        <div class="card" style="margin-bottom:1rem;">
+          <h3 style="margin-bottom:0.75rem;">Add Student</h3>
+          <form onsubmit="addStudent(event)" class="form-grid">
+            <div class="form-group"><label>Full Name</label><input class="form-control" id="st-name" required /></div>
+            <div class="form-group"><label>Email</label><input class="form-control" id="st-email" type="email" required /></div>
+            <div class="form-group"><label>Roll Number</label><input class="form-control" id="st-roll" required placeholder="CSE2024-099" /></div>
+            <div class="form-group"><label>Batch</label><select class="form-control" id="st-batch"></select></div>
+            <div class="form-group" style="justify-content:flex-end;"><button class="btn btn-primary" type="submit">+ Add Student</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Student Directory</h3>
+          <div class="table-wrap"><table id="tbl-students"><thead><tr><th>Roll No</th><th>Name</th><th>Email</th><th>Batch</th><th>Action</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- SUBJECTS -->
+      <section id="sec-subjects" class="section">
+        <div class="card" style="margin-bottom:1rem;">
+          <h3 style="margin-bottom:0.75rem;">Add Subject</h3>
+          <form onsubmit="addSubject(event)" class="form-grid">
+            <div class="form-group"><label>Code</label><input class="form-control" id="sub-code" required placeholder="CS508" /></div>
+            <div class="form-group"><label>Name</label><input class="form-control" id="sub-name" required /></div>
+            <div class="form-group"><label>Department</label><select class="form-control" id="sub-dept"></select></div>
+            <div class="form-group"><label>Semester</label><input class="form-control" id="sub-sem" type="number" value="5" min="1" max="8" /></div>
+            <div class="form-group"><label>Lectures/Week</label><input class="form-control" id="sub-lec" type="number" value="3" min="1" max="8" /></div>
+            <div class="form-group"><label>Faculty</label><select class="form-control" id="sub-fac"></select></div>
+            <div class="form-group"><label>Type</label><select class="form-control" id="sub-lab"><option value="0">Theory</option><option value="1">Laboratory</option></select></div>
+            <div class="form-group" style="justify-content:flex-end;"><button class="btn btn-primary" type="submit">+ Add Subject</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Subjects</h3>
+          <div class="table-wrap"><table id="tbl-subjects"><thead><tr><th>Code</th><th>Name</th><th>Sem</th><th>L/W</th><th>Type</th><th>Faculty</th><th>Action</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- CLASSROOMS -->
+      <section id="sec-classrooms" class="section">
+        <div class="card" style="margin-bottom:1rem;">
+          <h3 style="margin-bottom:0.75rem;">Add Classroom / Lab</h3>
+          <form onsubmit="addClassroom(event)" class="form-grid">
+            <div class="form-group"><label>Room Number</label><input class="form-control" id="rm-num" required placeholder="LH-104" /></div>
+            <div class="form-group"><label>Building</label><input class="form-control" id="rm-bldg" value="Academic Block A" /></div>
+            <div class="form-group"><label>Capacity</label><input class="form-control" id="rm-cap" type="number" value="70" min="10" /></div>
+            <div class="form-group"><label>Type</label><select class="form-control" id="rm-lab"><option value="0">Classroom</option><option value="1">Laboratory</option></select></div>
+            <div class="form-group" style="justify-content:flex-end;"><button class="btn btn-primary" type="submit">+ Add Room</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Classrooms & Laboratories</h3>
+          <div class="table-wrap"><table id="tbl-classrooms"><thead><tr><th>Room</th><th>Building</th><th>Capacity</th><th>Type</th><th>Action</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- BATCHES -->
+      <section id="sec-batches" class="section">
+        <div class="card" style="margin-bottom:1rem;">
+          <h3 style="margin-bottom:0.75rem;">Add Student Batch</h3>
+          <form onsubmit="addBatch(event)" class="form-grid">
+            <div class="form-group"><label>Department</label><select class="form-control" id="bat-dept"></select></div>
+            <div class="form-group"><label>Semester</label><input class="form-control" id="bat-sem" type="number" value="5" /></div>
+            <div class="form-group"><label>Division</label><input class="form-control" id="bat-div" value="C" /></div>
+            <div class="form-group"><label>Academic Year</label><input class="form-control" id="bat-year" value="2026-27" /></div>
+            <div class="form-group"><label>Student Count</label><input class="form-control" id="bat-count" type="number" value="60" /></div>
+            <div class="form-group" style="justify-content:flex-end;"><button class="btn btn-primary" type="submit">+ Add Batch</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Student Batches</h3>
+          <div class="table-wrap"><table id="tbl-batches"><thead><tr><th>Batch Name</th><th>Sem</th><th>Div</th><th>Year</th><th>Students</th><th>Action</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- TIMETABLE GENERATOR -->
+      <section id="sec-generator" class="section">
+        <div class="card" style="margin-bottom:1rem;">
+          <h3 style="margin-bottom:0.75rem;">Genetic Algorithm Timetable Generator</h3>
+          <form onsubmit="runGA(event)" class="form-grid">
+            <div class="form-group"><label>Department</label><select class="form-control" id="ga-dept"></select></div>
+            <div class="form-group"><label>Semester</label><input class="form-control" id="ga-sem" type="number" value="5" /></div>
+            <div class="form-group"><label>Division</label><input class="form-control" id="ga-div" value="A" /></div>
+            <div class="form-group"><label>Academic Year</label><input class="form-control" id="ga-year" value="2026-27" /></div>
+            <div class="form-group"><label>Periods / Day</label><input class="form-control" id="ga-periods" type="number" value="7" min="4" max="10" /></div>
+            <div class="form-group"><label>Lunch Period</label><input class="form-control" id="ga-lunch" type="number" value="4" min="2" max="7" /></div>
+            <div class="form-group"><label>Population Size</label><input class="form-control" id="ga-pop" type="number" value="60" min="20" max="200" /></div>
+            <div class="form-group"><label>Max Generations</label><input class="form-control" id="ga-gen" type="number" value="120" min="20" max="500" /></div>
+            <div class="form-group" style="justify-content:flex-end;">
+              <button class="btn btn-primary" type="submit" id="btn-generate">⚡ Generate Timetable</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card" id="ga-result-card" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+            <div>
+              <h3 id="ga-res-title">Generated Timetable</h3>
+              <p style="font-size:0.85rem; color:var(--text-muted);" id="ga-res-metrics"></p>
+            </div>
+            <div style="display:flex; gap:0.5rem;">
+              <a id="ga-export-pdf" class="btn btn-outline btn-sm" href="#">Export PDF</a>
+              <a id="ga-export-xlsx" class="btn btn-success btn-sm" href="#">Export Excel</a>
+            </div>
+          </div>
+          <div class="table-wrap" id="ga-grid-wrap"></div>
+        </div>
+      </section>
+
+      <!-- GENERATED TIMETABLES -->
+      <section id="sec-timetables" class="section">
+        <div class="card">
+          <h3>All Generated Timetables</h3>
+          <div class="table-wrap"><table id="tbl-timetables"><thead><tr><th>Name</th><th>Fitness</th><th>Generations</th><th>Conflicts</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="card" id="tt-viewer-card" style="display:none; margin-top:1rem;">
+          <h3 id="tt-viewer-title" style="margin-bottom:0.75rem;">Timetable View</h3>
+          <div class="table-wrap" id="tt-viewer-grid"></div>
+        </div>
+      </section>
+
+      <!-- REPORTS -->
+      <section id="sec-reports" class="section">
+        <div class="card">
+          <h3>Faculty Conflict Reports</h3>
+          <div class="table-wrap"><table id="tbl-reports"><thead><tr><th>Timetable</th><th>Reported By</th><th>Description</th><th>Status</th><th>Action</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="sec-settings" class="section">
+        <div class="card" style="margin-bottom:1rem;">
+          <h3>System Settings</h3>
+          <p style="color:var(--text-muted); margin:0.5rem 0 1rem;">Configure appearance and Genetic Algorithm defaults.</p>
+          <button class="btn btn-outline" onclick="toggleTheme()">Toggle Light / Dark Mode</button>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:0.75rem;">Faculty Availability</h3>
+          <form onsubmit="setAvailability(event)" class="form-grid">
+            <div class="form-group"><label>Faculty</label><select class="form-control" id="av-fac"></select></div>
+            <div class="form-group"><label>Day</label><select class="form-control" id="av-day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select></div>
+            <div class="form-group"><label>Period</label><input class="form-control" id="av-period" type="number" value="1" min="1" max="8" /></div>
+            <div class="form-group"><label>Status</label><select class="form-control" id="av-status"><option value="0">Unavailable</option><option value="1">Available</option></select></div>
+            <div class="form-group" style="justify-content:flex-end;"><button class="btn btn-primary" type="submit">Save Availability</button></div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toasts"></div>
+
+  <script>
+    const CSRF_TOKEN = "{{ csrf_token }}";
+    let fitnessChart = null;
+
+    function toast(msg) {
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      document.getElementById('toasts').appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.setAttribute('data-theme', html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    }
+
+    function showSection(name, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.getElementById('sec-' + name).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.getElementById('page-title').textContent = btn ? btn.textContent.trim().slice(2).trim() : 'Dashboard';
+      document.getElementById('sidebar').classList.remove('open');
+    }
+
+    async function api(url, method = 'GET', body = null) {
+      const opts = { method, headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    async function loadDashboard() {
+      const stats = await api('/api/admin/stats');
+      document.getElementById('kpi-faculty').textContent = stats.total_faculty;
+      document.getElementById('kpi-subjects').textContent = stats.total_subjects;
+      document.getElementById('kpi-classrooms').textContent = stats.total_classrooms;
+      document.getElementById('kpi-batches').textContent = stats.total_batches;
+      document.getElementById('kpi-lectures').textContent = stats.total_lectures;
+      document.getElementById('kpi-conflicts').textContent = stats.conflicts_count;
+      document.getElementById('kpi-status').textContent = stats.generation_status;
+
+      const history = stats.latest_timetable ? JSON.parse(stats.latest_timetable.fitness_history_json || '[]') : [];
+      renderFitnessChart(history);
+    }
+
+    function renderFitnessChart(history) {
+      const ctx = document.getElementById('fitnessChart').getContext('2d');
+      if (fitnessChart) fitnessChart.destroy();
+      fitnessChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: history.map((_, i) => 'Gen ' + (i + 1)),
+          datasets: [{
+            label: 'Best Fitness (%)',
+            data: history,
+            borderColor: '#4f46e5',
+            backgroundColor: 'rgba(79, 70, 229, 0.12)',
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: { responsive: true, scales: { y: { min: 0, max: 100 } } }
+      });
+    }
+
+    async function loadAllData() {
+      const [depts, fac, subs, rooms, batches, students, tts, reports] = await Promise.all([
+        api('/api/departments'), api('/api/faculty'), api('/api/subjects'),
+        api('/api/classrooms'), api('/api/batches'), api('/api/students'),
+        api('/api/timetables'), api('/api/conflict-reports')
+      ]);
+
+      ['fac-dept', 'sub-dept', 'bat-dept', 'ga-dept'].forEach(id => {
+        document.getElementById(id).innerHTML = depts.map(d => `<option value="${d.id}">${d.code} - ${d.name}</option>`).join('');
+      });
+      document.getElementById('sub-fac').innerHTML = fac.map(f => `<option value="${f.id}">${f.full_name}</option>`).join('');
+      document.getElementById('av-fac').innerHTML = fac.map(f => `<option value="${f.id}">${f.full_name}</option>`).join('');
+      document.getElementById('st-batch').innerHTML = batches.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+
+      document.querySelector('#tbl-faculty tbody').innerHTML = fac.map(f =>
+        `<tr><td>${f.employee_id}</td><td>${f.full_name}</td><td>${f.email}</td><td>${f.department_code}</td><td>${f.designation}</td><td><button class="btn btn-danger btn-sm" onclick="delItem('/api/faculty/${f.id}')">Delete</button></td></tr>`
+      ).join('');
+
+      document.querySelector('#tbl-students tbody').innerHTML = students.map(s =>
+        `<tr><td>${s.roll_number}</td><td>${s.full_name}</td><td>${s.email}</td><td>${s.batch_name}</td><td><button class="btn btn-danger btn-sm" onclick="delItem('/api/students/${s.id}')">Delete</button></td></tr>`
+      ).join('');
+
+      document.querySelector('#tbl-subjects tbody').innerHTML = subs.map(s =>
+        `<tr><td>${s.code}</td><td>${s.name}</td><td>${s.semester}</td><td>${s.lectures_per_week}</td><td>${s.is_lab ? '<span class="badge badge-success">Lab</span>' : 'Theory'}</td><td>${s.faculty_name || '-'}</td><td><button class="btn btn-danger btn-sm" onclick="delItem('/api/subjects/${s.id}')">Delete</button></td></tr>`
+      ).join('');
+
+      document.querySelector('#tbl-classrooms tbody').innerHTML = rooms.map(r =>
+        `<tr><td>${r.room_number}</td><td>${r.building}</td><td>${r.capacity}</td><td>${r.is_lab ? '<span class="badge badge-success">Lab</span>' : 'Classroom'}</td><td><button class="btn btn-danger btn-sm" onclick="delItem('/api/classrooms/${r.id}')">Delete</button></td></tr>`
+      ).join('');
+
+      document.querySelector('#tbl-batches tbody').innerHTML = batches.map(b =>
+        `<tr><td>${b.name}</td><td>${b.semester}</td><td>${b.division}</td><td>${b.academic_year}</td><td>${b.student_count}</td><td><button class="btn btn-danger btn-sm" onclick="delItem('/api/batches/${b.id}')">Delete</button></td></tr>`
+      ).join('');
+
+      document.querySelector('#tbl-timetables tbody').innerHTML = tts.map(t =>
+        `<tr>
+          <td>${t.name}</td><td>${t.final_fitness}%</td><td>${t.generations_run}</td><td>${t.hard_violations}</td>
+          <td><span class="badge ${t.hard_violations === 0 ? 'badge-success' : 'badge-warning'}">${t.status}</span></td>
+          <td style="display:flex; gap:0.4rem;">
+            <button class="btn btn-outline btn-sm" onclick="viewTimetable(${t.id})">View</button>
+            <a class="btn btn-outline btn-sm" href="/api/timetables/${t.id}/export/pdf">PDF</a>
+            <a class="btn btn-success btn-sm" href="/api/timetables/${t.id}/export/xlsx">Excel</a>
+          </td>
+        </tr>`
+      ).join('');
+
+      document.querySelector('#tbl-reports tbody').innerHTML = reports.map(r =>
+        `<tr><td>${r.timetable_name}</td><td>${r.reporter_name}</td><td>${r.description}</td><td><span class="badge ${r.status==='Resolved'?'badge-success':'badge-warning'}">${r.status}</span></td><td>${r.status!=='Resolved'?`<button class="btn btn-success btn-sm" onclick="resolveReport(${r.id})">Resolve</button>`:'-'}</td></tr>`
+      ).join('');
+    }
+
+    function filterTable(tableId, query) {
+      const q = query.toLowerCase();
+      document.querySelectorAll(`#${tableId} tbody tr`).forEach(tr => {
+        tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    }
+
+    async function resolveReport(id) {
+      await api(`/api/conflict-reports/${id}`, 'PATCH', { status: 'Resolved' });
+      toast('Report marked as Resolved');
+      loadAllData();
+    }
+
+    async function setAvailability(e) {
+      e.preventDefault();
+      await api('/api/faculty-availability', 'POST', {
+        faculty_id: document.getElementById('av-fac').value,
+        day_of_week: document.getElementById('av-day').value,
+        period_number: document.getElementById('av-period').value,
+        is_available: document.getElementById('av-status').value === '1'
+      });
+      toast('Faculty availability updated');
+    }
+
+    async function delItem(url) {
+      await api(url, 'DELETE');
+      toast('Deleted successfully');
+      loadAllData(); loadDashboard();
+    }
+
+    async function addFaculty(e) {
+      e.preventDefault();
+      await api('/api/faculty', 'POST', {
+        full_name: document.getElementById('fac-name').value,
+        email: document.getElementById('fac-email').value,
+        employee_id: document.getElementById('fac-emp').value,
+        department_id: document.getElementById('fac-dept').value,
+        designation: document.getElementById('fac-desig').value
+      });
+      e.target.reset(); toast('Faculty added'); loadAllData(); loadDashboard();
+    }
+
+    async function addStudent(e) {
+      e.preventDefault();
+      await api('/api/students', 'POST', {
+        full_name: document.getElementById('st-name').value,
+        email: document.getElementById('st-email').value,
+        roll_number: document.getElementById('st-roll').value,
+        batch_id: document.getElementById('st-batch').value
+      });
+      e.target.reset(); toast('Student added'); loadAllData(); loadDashboard();
+    }
+
+    async function addSubject(e) {
+      e.preventDefault();
+      await api('/api/subjects', 'POST', {
+        code: document.getElementById('sub-code').value,
+        name: document.getElementById('sub-name').value,
+        department_id: document.getElementById('sub-dept').value,
+        semester: document.getElementById('sub-sem').value,
+        lectures_per_week: document.getElementById('sub-lec').value,
+        faculty_id: document.getElementById('sub-fac').value,
+        is_lab: document.getElementById('sub-lab').value === '1'
+      });
+      e.target.reset(); toast('Subject added'); loadAllData(); loadDashboard();
+    }
+
+    async function addClassroom(e) {
+      e.preventDefault();
+      await api('/api/classrooms', 'POST', {
+        room_number: document.getElementById('rm-num').value,
+        building: document.getElementById('rm-bldg').value,
+        capacity: document.getElementById('rm-cap').value,
+        is_lab: document.getElementById('rm-lab').value === '1'
+      });
+      e.target.reset(); toast('Classroom added'); loadAllData(); loadDashboard();
+    }
+
+    async function addBatch(e) {
+      e.preventDefault();
+      await api('/api/batches', 'POST', {
+        department_id: document.getElementById('bat-dept').value,
+        semester: document.getElementById('bat-sem').value,
+        division: document.getElementById('bat-div').value,
+        academic_year: document.getElementById('bat-year').value,
+        student_count: document.getElementById('bat-count').value
+      });
+      e.target.reset(); toast('Batch added'); loadAllData(); loadDashboard();
+    }
+
+    function renderGrid(tt) {
+      const days = tt.working_days.split(',');
+      const map = {};
+      tt.entries.forEach(e => { map[`${e.day_of_week}_${e.period_number}`] = e; });
+      let html = `<table><thead><tr><th>Period</th>${days.map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>`;
+      for (let p = 1; p <= tt.periods_per_day; p++) {
+        if (p === tt.lunch_period) {
+          html += `<tr><td><b>P${p}</b></td><td colspan="${days.length}" class="tt-lunch">LUNCH BREAK</td></tr>`;
+          continue;
+        }
+        html += `<tr><td><b>Period ${p}</b></td>`;
+        days.forEach(d => {
+          const e = map[`${d}_${p}`];
+          if (e) {
+            html += `<td><div class="tt-cell ${e.is_lab ? 'lab' : ''}"><b>${e.subject_code}</b><br/>${e.faculty_name}<br/><small>${e.room_number}</small></div></td>`;
+          } else {
+            html += `<td style="color:var(--text-muted);">-</td>`;
+          }
+        });
+        html += `</tr>`;
+      }
+      html += `</tbody></table>`;
+      return html;
+    }
+
+    async function runGA(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-generate');
+      btn.disabled = true; btn.textContent = '⏳ Running GA...';
+      try {
+        const res = await api('/api/timetables/generate', 'POST', {
+          department_id: document.getElementById('ga-dept').value,
+          semester: document.getElementById('ga-sem').value,
+          division: document.getElementById('ga-div').value,
+          academic_year: document.getElementById('ga-year').value,
+          periods_per_day: document.getElementById('ga-periods').value,
+          lunch_period: document.getElementById('ga-lunch').value,
+          population_size: document.getElementById('ga-pop').value,
+          generations: document.getElementById('ga-gen').value
+        });
+        const tt = await api(`/api/timetables/${res.timetable_id}`);
+        document.getElementById('ga-result-card').style.display = 'block';
+        document.getElementById('ga-res-title').textContent = res.name;
+        document.getElementById('ga-res-metrics').textContent =
+          `Initial Fitness: ${res.initial_fitness}% | Final Fitness: ${res.final_fitness}% | Generations: ${res.generations_run} | Hard Conflicts: ${res.hard_violations}`;
+        document.getElementById('ga-export-pdf').href = `/api/timetables/${res.timetable_id}/export/pdf`;
+        document.getElementById('ga-export-xlsx').href = `/api/timetables/${res.timetable_id}/export/xlsx`;
+        document.getElementById('ga-grid-wrap').innerHTML = renderGrid(tt);
+        toast(`Timetable generated (${res.status})`);
+        loadDashboard(); loadAllData();
+      } catch (err) {
+        toast(err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = '⚡ Generate Timetable';
+      }
+    }
+
+    async function viewTimetable(id) {
+      const tt = await api(`/api/timetables/${id}`);
+      document.getElementById('tt-viewer-card').style.display = 'block';
+      document.getElementById('tt-viewer-title').textContent = tt.name;
+      document.getElementById('tt-viewer-grid').innerHTML = renderGrid(tt);
+    }
+
+    loadDashboard();
+    loadAllData();
+  </script>
+</body>
+</html>

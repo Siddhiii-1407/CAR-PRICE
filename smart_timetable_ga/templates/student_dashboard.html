@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Portal — Smart Timetable GA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span>🎓 Student Portal</span></div>
+      <a class="nav-item active" href="#">📅 Class Timetable</a>
+      <a class="nav-item" href="{{ url_for('logout') }}" style="margin-top:auto; color:#fca5a5;">🚪 Logout</a>
+    </aside>
+    <main class="main-content">
+      <div class="topbar">
+        <h1>My Class Timetable</h1>
+        <div class="topbar-actions">
+          <span class="badge badge-info">{{ current_user.full_name }}</span>
+          <a id="st-pdf" class="btn btn-outline btn-sm" href="#" style="display:none;">Download PDF</a>
+          <a id="st-xlsx" class="btn btn-success btn-sm" href="#" style="display:none;">Download Excel</a>
+          <button class="btn btn-outline btn-sm" onclick="document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark')">🌓 Theme</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Weekly Schedule</h3>
+        <div class="table-wrap" id="st-schedule">Loading...</div>
+      </div>
+    </main>
+  </div>
+  <script>
+    async function loadStudentSchedule() {
+      const res = await fetch('/api/my-schedule').then(r => r.json());
+      const entries = res.entries || [];
+      if (!entries.length) {
+        document.getElementById('st-schedule').innerHTML = '<p style="color:var(--text-muted); margin-top:0.5rem;">No timetable published for your batch yet.</p>';
+        return;
+      }
+      const ttId = entries[0].timetable_id;
+      if (ttId) {
+        document.getElementById('st-pdf').href = `/api/timetables/${ttId}/export/pdf`;
+        document.getElementById('st-xlsx').href = `/api/timetables/${ttId}/export/xlsx`;
+        document.getElementById('st-pdf').style.display = 'inline-flex';
+        document.getElementById('st-xlsx').style.display = 'inline-flex';
+      }
+      document.getElementById('st-schedule').innerHTML = `
+        <table><thead><tr><th>Day</th><th>Period</th><th>Subject</th><th>Faculty</th><th>Room</th></tr></thead>
+        <tbody>${entries.map(e => `<tr><td>${e.day_of_week}</td><td>Period ${e.period_number}</td><td><b>${e.subject_code}</b> - ${e.subject_name}</td><td>${e.faculty_name}</td><td>${e.room_number}</td></tr>`).join('')}</tbody></table>`;
+    }
+    loadStudentSchedule();
+  </script>
+</body>
+</html>

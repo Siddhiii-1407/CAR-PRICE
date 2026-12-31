@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faculty Portal — Smart Timetable GA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span>👨‍🏫 Faculty Portal</span></div>
+      <a class="nav-item active" href="#">📅 My Schedule</a>
+      <a class="nav-item" href="{{ url_for('logout') }}" style="margin-top:auto; color:#fca5a5;">🚪 Logout</a>
+    </aside>
+    <main class="main-content">
+      <div class="topbar">
+        <h1>Faculty Teaching Schedule</h1>
+        <div class="topbar-actions">
+          <span class="badge badge-info">{{ current_user.full_name }}</span>
+          <button class="btn btn-outline btn-sm" onclick="document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark')">🌓 Theme</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:1.5rem;">
+        <h3>Weekly Teaching Timetable</h3>
+        <div class="table-wrap" id="fac-schedule">Loading...</div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:0.75rem;">Report a Timetable Conflict</h3>
+        <form onsubmit="reportConflict(event)" class="form-grid">
+          <div class="form-group">
+            <label>Timetable</label>
+            <select class="form-control" id="rep-tt"></select>
+          </div>
+          <div class="form-group">
+            <label>Conflict Description</label>
+            <input class="form-control" id="rep-desc" required placeholder="Describe overlapping slot or room issue..." />
+          </div>
+          <div class="form-group" style="justify-content:flex-end;">
+            <button class="btn btn-primary" type="submit">Submit Report</button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+  <div class="toast-container" id="toasts"></div>
+  <script>
+    const CSRF_TOKEN = "{{ csrf_token }}";
+    async function loadFacultySchedule() {
+      const [schedRes, ttsRes] = await Promise.all([
+        fetch('/api/my-schedule').then(r => r.json()),
+        fetch('/api/timetables').then(r => r.json())
+      ]);
+      document.getElementById('rep-tt').innerHTML = ttsRes.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+      const entries = schedRes.entries || [];
+      if (!entries.length) {
+        document.getElementById('fac-schedule').innerHTML = '<p style="color:var(--text-muted); margin-top:0.5rem;">No classes scheduled yet.</p>';
+        return;
+      }
+      document.getElementById('fac-schedule').innerHTML = `
+        <table><thead><tr><th>Day</th><th>Period</th><th>Subject</th><th>Batch</th><th>Room</th></tr></thead>
+        <tbody>${entries.map(e => `<tr><td>${e.day_of_week}</td><td>Period ${e.period_number}</td><td><b>${e.subject_code}</b> - ${e.subject_name}</td><td>${e.batch_name}</td><td>${e.room_number}</td></tr>`).join('')}</tbody></table>`;
+    }
+    async function reportConflict(e) {
+      e.preventDefault();
+      await fetch('/api/conflict-reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN },
+        body: JSON.stringify({ timetable_id: document.getElementById('rep-tt').value, description: document.getElementById('rep-desc').value })
+      });
+      e.target.reset();
+      const el = document.createElement('div'); el.className = 'toast'; el.textContent = 'Conflict report submitted';
+      document.getElementById('toasts').appendChild(el); setTimeout(() => el.remove(), 3000);
+    }
+    loadFacultySchedule();
+  </script>
+</body>
+</html>

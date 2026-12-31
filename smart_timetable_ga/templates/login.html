@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — Smart College Timetable Generator (GA)</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <style>
+    .login-page {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #0f172a 0%, #312e81 100%);
+      padding: 1.5rem;
+    }
+    .login-card {
+      width: 100%; max-width: 420px; background: var(--surface);
+      border-radius: 1rem; padding: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    }
+    .demo-pills { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="login-page">
+    <div class="login-card">
+      <h2 style="margin-bottom: 0.25rem;">Smart Timetable GA</h2>
+      <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.25rem;">
+        Genetic Algorithm College Scheduling System
+      </p>
+
+      {% if error %}
+      <div class="badge badge-danger" style="width:100%; padding:0.6rem; border-radius:0.5rem; margin-bottom:1rem;">
+        {{ error }}
+      </div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label for="username">Username or Email</label>
+          <input class="form-control" id="username" name="username" required placeholder="e.g. admin" />
+        </div>
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label for="password">Password</label>
+          <input class="form-control" id="password" name="password" type="password" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In</button>
+      </form>
+
+      <div style="margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1rem;">
+        <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.4rem;">Quick Demo Login:</div>
+        <div class="demo-pills">
+          <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('admin', 'admin123')">Admin</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('prof.verma', 'faculty123')">Faculty</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('student1', 'student123')">Student</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    function fillDemo(u, p) {
+      document.getElementById('username').value = u;
+      document.getElementById('password').value = p;
+    }
+  </script>
+</body>
+</html>
