@@ -1,7 +1,31 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Predict | AutoValue</title><link rel="stylesheet" href="/static/style.css"></head>
 <body><main class="shell"><nav><div class="brand">Auto<span>Value</span></div><div class="user">Signed in: {{ user.name }} <button class="logout" onclick="logout()">Logout</button></div></nav>
 <section class="predict-layout"><div><p class="eyebrow">MACHINE LEARNING ESTIMATOR</p><h1>Calculate your car's<br><em>estimated value.</em></h1><p class="sub">Enter the vehicle details below. The model will estimate a resale price in Indian rupees.</p>
-<div class="notice">Tip: Use the manufacturing year and approximate kilometres driven for a more meaningful estimate.</div></div>
+<div class="notice">Tip: Use the manufacturing year and approximate kilometres driven for a more meaningful estimate.</div>
+{% if metrics.comparison %}
+<div class="notice" style="margin-top:16px;">
+  <strong>Model Comparison</strong> (Active: {{ metrics.best_model }})
+  <table style="width:100%;margin-top:8px;font-size:13px;border-collapse:collapse;">
+    <thead><tr style="text-align:left;border-bottom:1px solid rgba(0,0,0,0.1);"><th>Model</th><th>MAE</th><th>R²</th></tr></thead>
+    <tbody>
+    {% for m in metrics.comparison %}
+      <tr><td>{{ m.name }}</td><td>₹{{ "{:,}".format(m.mae) }}</td><td>{{ m.r2 }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% if metrics.feature_importances %}
+<div class="notice" style="margin-top:12px;">
+  <strong>Top Price Drivers</strong>
+  <div style="margin-top:6px;font-size:13px;">
+    {% for f in metrics.feature_importances %}
+      <div>{{ f.feature }}: <strong>{{ f.importance }}%</strong></div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+</div>
 <div class="form-card"><h2>Vehicle information</h2><form id="car-form">
 <label>Manufacturing year<input type="number" id="year" min="1990" max="2026" value="2018" required></label>
 <label>Kilometres driven<input type="number" id="km_driven" min="0" value="55000" required></label>
@@ -11,7 +35,16 @@
 <label>Engine (cc)<input type="number" id="engine_cc" min="500" max="6000" value="1200" required></label></div>
 <label>Number of seats<select id="seats"><option>5</option><option>4</option><option>6</option><option>7</option></select></label>
 <button class="primary" type="submit">Predict car price →</button></form>
-<div id="result" class="result hidden"><small>ESTIMATED RESALE VALUE</small><strong id="price">₹0</strong><p>Model-generated estimate. Actual market price may vary.</p></div><p id="error" class="message"></p></div></section>
+<div id="result" class="result hidden"><small>ESTIMATED RESALE VALUE</small><strong id="price">₹0</strong><p>Model-generated estimate. Actual market price may vary.</p></div><p id="error" class="message"></p>
+<div id="history-box" style="margin-top:16px;{% if not history %}display:none;{% endif %}">
+  <strong style="font-size:13px;">Recent Predictions</strong>
+  <ul id="history-list" style="margin:6px 0 0;padding-left:18px;font-size:13px;">
+    {% for h in history %}
+      <li>{{ h.year }} · {{ h.fuel }} · {{ h.transmission }} · {{ "{:,}".format(h.km_driven) }} km → <strong>{{ h.price }}</strong></li>
+    {% endfor %}
+  </ul>
+</div>
+</div></section>
 <footer>AutoValue · Random Forest Regression · Educational use</footer></main>
 <script>
 document.getElementById('car-form').addEventListener('submit',async e=>{
@@ -22,6 +55,11 @@ document.getElementById('car-form').addEventListener('submit',async e=>{
  try {const r=await fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
  const out=await r.json(); if(!r.ok||!out.ok) throw new Error(out.message||'Prediction failed');
  document.getElementById('price').textContent=out.formatted; document.getElementById('result').classList.remove('hidden');
+ if(out.history){
+   const box=document.getElementById('history-box'); const list=document.getElementById('history-list');
+   list.innerHTML=out.history.map(h=>`<li>${h.year} · ${h.fuel} · ${h.transmission} · ${Number(h.km_driven).toLocaleString()} km → <strong>${h.price}</strong></li>`).join('');
+   box.style.display='block';
+ }
  } catch(err){error.textContent=err.message;}
 });
 async function logout(){await fetch('/logout',{method:'POST'});window.location.href='/';}

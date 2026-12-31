@@ -1,0 +1,49 @@
+{
+  "best_model": "Gradient Boosting",
+  "comparison": [
+    {
+      "name": "Linear Regression",
+      "mae": 77033,
+      "rmse": 98906,
+      "r2": 0.704
+    },
+    {
+      "name": "Random Forest",
+      "mae": 41962,
+      "rmse": 68612,
+      "r2": 0.857
+    },
+    {
+      "name": "Gradient Boosting",
+      "mae": 42317,
+      "rmse": 66134,
+      "r2": 0.867
+    }
+  ],
+  "feature_importances": [
+    {
+      "feature": "year",
+      "importance": 73.9
+    },
+    {
+      "feature": "engine_cc",
+      "importance": 16.1
+    },
+    {
+      "feature": "km_driven",
+      "importance": 5.5
+    },
+    {
+      "feature": "fuel_Diesel",
+      "importance": 1.3
+    },
+    {
+      "feature": "seats",
+      "importance": 0.9
+    },
+    {
+      "feature": "transmission_Automatic",
+      "importance": 0.7
+    }
+  ]
+}

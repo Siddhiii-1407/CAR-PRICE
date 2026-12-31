@@ -1,5 +1,7 @@
+import json
 import os
 from functools import wraps
+from dotenv import load_dotenv
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
@@ -7,14 +9,24 @@ import joblib
 import numpy as np
 import pandas as pd
 
+load_dotenv()
+
 app = Flask(__name__)
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "change-this-development-secret")
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 MODEL_PATH = "model/car_price_model.joblib"
+METRICS_PATH = "model/metrics.json"
 FEATURES = ["year", "km_driven", "fuel", "transmission", "owner", "engine_cc", "seats"]
 CATEGORICAL = ["fuel", "transmission", "owner"]
 
 model = joblib.load(MODEL_PATH) if os.path.exists(MODEL_PATH) else None
+
+
+def load_metrics():
+    if os.path.exists(METRICS_PATH):
+        with open(METRICS_PATH) as f:
+            return json.load(f)
+    return {"best_model": "Random Forest", "comparison": [], "feature_importances": []}
 
 def login_required(fn):
     @wraps(fn)
@@ -58,7 +70,12 @@ def logout():
 @login_required
 def predict():
     if request.method == "GET":
-        return render_template("predict.html", user=session["user"])
+        return render_template(
+            "predict.html",
+            user=session["user"],
+            metrics=load_metrics(),
+            history=session.get("history", []),
+        )
     try:
         payload = request.get_json(force=True)
         row = pd.DataFrame([{
@@ -72,7 +89,22 @@ def predict():
         }], columns=FEATURES)
         estimate = float(model.predict(row)[0])
         estimate = max(0, estimate)
-        return jsonify({"ok": True, "price": round(estimate), "formatted": "₹{:,.0f}".format(estimate)})
+        formatted = "₹{:,.0f}".format(estimate)
+        history = session.get("history", [])
+        history.insert(0, {
+            "year": int(payload["year"]),
+            "fuel": payload["fuel"],
+            "transmission": payload["transmission"],
+            "km_driven": int(float(payload["km_driven"])),
+            "price": formatted,
+        })
+        session["history"] = history[:5]
+        return jsonify({
+            "ok": True,
+            "price": round(estimate),
+            "formatted": formatted,
+            "history": session["history"],
+        })
     except Exception as exc:
         return jsonify({"ok": False, "message": "Please enter valid values for all fields."}), 400
 
