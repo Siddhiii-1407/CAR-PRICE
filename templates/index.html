@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoValue | Car Price Prediction</title><link rel="stylesheet" href="/static/style.css">
+<script src="https://accounts.google.com/gsi/client" async defer></script></head>
+<body><main class="shell"><nav><div class="brand">Auto<span>Value</span></div><span class="tag">DATA SCIENCE PROJECT</span></nav>
+<section class="hero"><div><p class="eyebrow">SMART USED-CAR VALUATION</p><h1>Know what your<br><em>car is worth.</em></h1>
+<p class="sub">Estimate a used car's resale value using a machine-learning regression model.</p>
+<div class="points"><span>✓ ML-powered estimate</span><span>✓ Simple vehicle details</span><span>✓ Google verified login</span></div></div>
+<div class="login-card"><div class="mini-icon">AV</div><h2>Welcome to AutoValue</h2><p>Sign in securely with your Google account to continue.</p>
+<div id="g_id_onload" data-client_id="{{ google_client_id }}" data-callback="handleGoogleCredential" data-auto_prompt="false"></div>
+<div class="google-wrap"><div class="g_id_signin" data-type="standard" data-shape="rectangular" data-theme="outline" data-text="signin_with" data-size="large" data-logo_alignment="left"></div></div>
+<p id="login-message" class="message"></p><small>Google verifies your identity. Your password is never shared with this website.</small></div></section>
+<footer>AutoValue · Academic demonstration · Predictions are estimates, not guaranteed market prices.</footer></main>
+<script>
+async function handleGoogleCredential(response) {
+ const msg = document.getElementById('login-message'); msg.textContent = 'Verifying your Google account…';
+ try {
+  const r = await fetch('/auth/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:response.credential})});
+  const data = await r.json();
+  if(!r.ok || !data.ok) throw new Error(data.message || 'Login failed');
+  window.location.href='/predict';
+ } catch(e) { msg.textContent=e.message; }
+}
+</script></body></html>

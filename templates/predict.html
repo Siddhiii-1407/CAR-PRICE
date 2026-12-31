@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Predict | AutoValue</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><main class="shell"><nav><div class="brand">Auto<span>Value</span></div><div class="user">Signed in: {{ user.name }} <button class="logout" onclick="logout()">Logout</button></div></nav>
+<section class="predict-layout"><div><p class="eyebrow">MACHINE LEARNING ESTIMATOR</p><h1>Calculate your car's<br><em>estimated value.</em></h1><p class="sub">Enter the vehicle details below. The model will estimate a resale price in Indian rupees.</p>
+<div class="notice">Tip: Use the manufacturing year and approximate kilometres driven for a more meaningful estimate.</div></div>
+<div class="form-card"><h2>Vehicle information</h2><form id="car-form">
+<label>Manufacturing year<input type="number" id="year" min="1990" max="2026" value="2018" required></label>
+<label>Kilometres driven<input type="number" id="km_driven" min="0" value="55000" required></label>
+<div class="two"><label>Fuel type<select id="fuel"><option>Petrol</option><option>Diesel</option><option>CNG</option><option>LPG</option></select></label>
+<label>Transmission<select id="transmission"><option>Manual</option><option>Automatic</option></select></label></div>
+<div class="two"><label>Ownership<select id="owner"><option>First Owner</option><option>Second Owner</option><option>Third Owner</option></select></label>
+<label>Engine (cc)<input type="number" id="engine_cc" min="500" max="6000" value="1200" required></label></div>
+<label>Number of seats<select id="seats"><option>5</option><option>4</option><option>6</option><option>7</option></select></label>
+<button class="primary" type="submit">Predict car price →</button></form>
+<div id="result" class="result hidden"><small>ESTIMATED RESALE VALUE</small><strong id="price">₹0</strong><p>Model-generated estimate. Actual market price may vary.</p></div><p id="error" class="message"></p></div></section>
+<footer>AutoValue · Random Forest Regression · Educational use</footer></main>
+<script>
+document.getElementById('car-form').addEventListener('submit',async e=>{
+ e.preventDefault(); const error=document.getElementById('error'); error.textContent='';
+ const data={year:document.getElementById('year').value,km_driven:document.getElementById('km_driven').value,
+ fuel:document.getElementById('fuel').value,transmission:document.getElementById('transmission').value,
+ owner:document.getElementById('owner').value,engine_cc:document.getElementById('engine_cc').value,seats:document.getElementById('seats').value};
+ try {const r=await fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ const out=await r.json(); if(!r.ok||!out.ok) throw new Error(out.message||'Prediction failed');
+ document.getElementById('price').textContent=out.formatted; document.getElementById('result').classList.remove('hidden');
+ } catch(err){error.textContent=err.message;}
+});
+async function logout(){await fetch('/logout',{method:'POST'});window.location.href='/';}
+</script></body></html>
